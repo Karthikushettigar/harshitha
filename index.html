@@ -754,6 +754,15 @@
          */
         function goToScene(index) {
             if (isTransitioning || index < 0 || index >= SCENES.length) return;
+
+            // Stop gallery song (song2) if we're leaving the gallery scene
+            if (currentSceneIndex === 2 && index !== 2 && song2 && !song2.paused) {
+                gsap.to(song2, {
+                    volume: 0, duration: 0.8,
+                    onComplete: () => { song2.pause(); song2.currentTime = 0; song2.volume = 0.6; }
+                });
+            }
+
             isTransitioning = true;
 
             const currentEl = document.getElementById(SCENES[currentSceneIndex]);
@@ -915,6 +924,17 @@
         function initGallery() {
             const track = document.getElementById('gallery-track');
 
+            // --- Song2 autoplay for Radiant Moments ---
+            if (!song2) {
+                song2 = new Audio('song2.mp3'); // adjust path if needed, e.g. 'song/song2.mp3'
+                song2.loop = true;
+                song2.volume = 0.6;
+            }
+            AudioSys.init();
+            song2.currentTime = 0;
+            song2.play().catch(e => console.log("song2 play blocked:", e));
+            // ------------------------------------------
+
             // Setup buttons robustly
             const btnPrev = document.getElementById('btn-prev');
             const btnNext = document.getElementById('btn-next');
@@ -938,6 +958,13 @@
                     updateGallery();
                 });
                 btnContinue.addEventListener('click', () => {
+                    // Fade out song2 before leaving
+                    if (song2) {
+                        gsap.to(song2, {
+                            volume: 0, duration: 1,
+                            onComplete: () => { song2.pause(); song2.currentTime = 0; song2.volume = 0.6; }
+                        });
+                    }
                     goToScene(3);
                 });
             }
@@ -982,6 +1009,7 @@
          * 3. 3D Cake Scene (Complete & working) + Background Song
          */
         let birthdaySong = null; // To store audio element
+        let song2 = null;        // For the Radiant Moments gallery scene
 
         function initCakeScene() {
             const container = document.getElementById('cake-canvas-container');
